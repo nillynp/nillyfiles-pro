@@ -3,13 +3,19 @@
 > **Πανάλαφρος, ακαριαίος Native File Explorer για Windows 10 & 11 με Καρτέλες (Tabs) και Διπλό Παράθυρο (Dual-Pane) — χωρίς XAML/WinUI lag, χωρίς Electron/WebView2, 0 MB RAM όταν είναι κλειστό.**
 > **Created by [Nilly graphics (Sotiris Christos)](https://nillygraphics.com/) · Part of the 0€ MIT [NillyGraphics Suite](https://github.com/nillynp/nillyhub)**
 
+## 1.3.0 · Λογαριασμός και επισκέπτης
+
+Άνοιξε αρχεία, καρτέλες και δύο φακέλους δίπλα δίπλα χωρίς λογαριασμό. Με προαιρετική σύνδεση Nilly Graphics, τα αγαπημένα και οι ρυθμίσεις προβολής αποθηκεύονται τοπικά ανά προφίλ, με προστασία Windows DPAPI. Οι καρτέλες δεν αποθηκεύονται. Το παλιό settings.ini παραμένει ανέπαφο και δεν εισάγεται αυτόματα.
+
+All file operations work as a guest. Sign in with your shared Nilly Graphics account to remember favourites and view preferences on this PC. Tabs are temporary. Windows permissions still govern file access.
+
 ---
 
 ## Γιατί NillyFiles Pro; (Ultra-Light Σύγκριση)
 
 | Χαρακτηριστικό | **NillyFiles Pro** | Windows 11 File Explorer |
 |---|---|---|
-| **Μέγεθος στον δίσκο** | **~65–85 KB EXE** (0 εξωτερικά DLL!) | WinUI / XAML / Cloud & AI shell modules |
+| **Μέγεθος στον δίσκο** | **148 KiB EXE** (0 εξωτερικά DLL!) | WinUI / XAML / Cloud & AI shell modules |
 | **RAM ανοιχτό** | **~14–24 MB** | 120–350+ MB (μεγαλώνει όσο ανοίγεις tabs) |
 | **RAM κλειστό (Background)** | **0 MB · 0% CPU · 0% GPU** | Μόνιμο shell + cloud/indexing overhead |
 | **Άνοιγμα φακέλου 10.000 αρχείων** | **Χιλιοστά δευτερολέπτου** (`FindFirstFileExW` + Virtual ListView) | Καθυστέρηση WinUI rendering |

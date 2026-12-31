@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // NillyFiles Pro — Ultra-Light Native Windows 10/11 Tabbed & Dual-Pane
 //                  File Explorer (Zero Bloat · Zero Admin · 0 MB Idle RAM)
 // created by Nilly graphics (Nillygraphics · Sotiris Christos) — https://nillygraphics.com/
@@ -30,17 +30,17 @@ using System.Text;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("NillyFiles Pro")]
-[assembly: AssemblyDescription("Ultra-Light Native Windows 10/11 Tabbed & Dual-Pane File Explorer — created by Nilly graphics (Nillygraphics · Sotiris Christos)")]
-[assembly: AssemblyCompany("Nilly graphics (Nillygraphics · Sotiris Christos) — https://nillygraphics.com/")]
+[assembly: AssemblyDescription("Διαχείριση αρχείων με καρτέλες και διπλή προβολή")]
+[assembly: AssemblyCompany("Nilly Graphics")]
 [assembly: AssemblyProduct("NillyFiles Pro")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 Nilly graphics (Sotiris Christos) — https://nillygraphics.com/")]
-[assembly: AssemblyTrademark("Nilly graphics / Nillygraphics — Sotiris Christos")]
-[assembly: AssemblyVersion("1.2.5.0")]
-[assembly: AssemblyFileVersion("1.2.5.0")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Nilly graphics — https://nillygraphics.com/")]
+[assembly: AssemblyTrademark("Nilly Graphics")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace NillyFilesPro
 {
-    // ========================================================================
+    using AkIcon=NillyHub.AkIcon; using AkKind=NillyHub.AkKind; using AkButton=NillyHub.AkButton; using AkDraw=NillyHub.AkDraw;
     // 1. WIN32 KERNEL / SHELL INTEROP (Zero External Dependencies)
     // ========================================================================
     internal static class Native
@@ -149,11 +149,11 @@ namespace NillyFilesPro
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO lpExecInfo);
 
-        [DllImport("user32.dll", SetLastError = true)]
-        public static extern IntPtr CreateIconFromResourceEx(byte[] presbits, uint dwResSize, bool fIcon, uint dwVer, int cxDesired, int cyDesired, uint Flags);
 
-        [DllImport("user32.dll", CharSet = CharSet.Auto)]
-        public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+
+
+
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, string lParam);
@@ -240,85 +240,85 @@ namespace NillyFilesPro
             catch { }
         }
 
-        public static Bitmap LoadCrispIconBitmap(string icoPath, int sz)
-        {
-            if (string.IsNullOrEmpty(icoPath) || !File.Exists(icoPath)) return null;
-            try
-            {
-                byte[] data = File.ReadAllBytes(icoPath);
-                if (data.Length < 22) return null;
-                int count = BitConverter.ToUInt16(data, 4);
-                int bestIdx = 0; int bestW = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    int off = 6 + i * 16;
-                    if (off + 16 > data.Length) break;
-                    int w = data[off]; if (w == 0) w = 256;
-                    if (w > bestW) { bestW = w; bestIdx = i; }
-                }
-                int eOff = 6 + bestIdx * 16;
-                int imgLen = BitConverter.ToInt32(data, eOff + 8);
-                int imgOff = BitConverter.ToInt32(data, eOff + 12);
-                Bitmap dst = new Bitmap(sz, sz, PixelFormat.Format32bppArgb);
-                using (Graphics g = Graphics.FromImage(dst))
-                {
-                    g.SmoothingMode = SmoothingMode.HighQuality;
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                    g.Clear(Color.Transparent);
-                    if (imgOff + 4 < data.Length && data[imgOff] == 0x89 && data[imgOff + 1] == 0x50)
-                    {
-                        using (MemoryStream ms = new MemoryStream(data, imgOff, imgLen))
-                        using (Image src = Image.FromStream(ms))
-                            g.DrawImage(src, 0, 0, sz, sz);
-                    }
-                    else
-                    {
-                        using (Icon ic = new Icon(icoPath, sz, sz))
-                            g.DrawIcon(ic, new Rectangle(0, 0, sz, sz));
-                    }
-                }
-                return dst;
-            }
-            catch { return null; }
-        }
 
-        public static void ApplyCrispTaskbarIcon(Form form, string icoPath)
-        {
-            if (form == null || !form.IsHandleCreated || string.IsNullOrEmpty(icoPath) || !File.Exists(icoPath)) return;
-            try
-            {
-                byte[] data = File.ReadAllBytes(icoPath);
-                IntPtr hBig = CreateHIcon(data, 48);
-                IntPtr hSmall = CreateHIcon(data, 16);
-                if (hBig != IntPtr.Zero) SendMessage(form.Handle, 0x0080, (IntPtr)1, hBig);
-                if (hSmall != IntPtr.Zero) SendMessage(form.Handle, 0x0080, (IntPtr)0, hSmall);
-            }
-            catch { }
-        }
 
-        private static IntPtr CreateHIcon(byte[] icoData, int desired)
-        {
-            if (icoData == null || icoData.Length < 22) return IntPtr.Zero;
-            int count = BitConverter.ToUInt16(icoData, 4);
-            int bestIdx = 0; int bestDiff = int.MaxValue;
-            for (int i = 0; i < count; i++)
-            {
-                int off = 6 + i * 16;
-                if (off + 16 > icoData.Length) break;
-                int w = icoData[off]; if (w == 0) w = 256;
-                int diff = Math.Abs(w - desired);
-                if (w >= desired && diff < bestDiff) { bestDiff = diff; bestIdx = i; }
-                else if (bestDiff == int.MaxValue && diff < bestDiff) { bestDiff = diff; bestIdx = i; }
-            }
-            int eOff = 6 + bestIdx * 16;
-            int len = BitConverter.ToInt32(icoData, eOff + 8);
-            int imgOff = BitConverter.ToInt32(icoData, eOff + 12);
-            if (len <= 0 || imgOff < 0 || imgOff + len > icoData.Length) return IntPtr.Zero;
-            byte[] slice = new byte[len];
-            Buffer.BlockCopy(icoData, imgOff, slice, 0, len);
-            return CreateIconFromResourceEx(slice, (uint)len, true, 0x00030000, desired, desired, 0);
-        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
 
     // ========================================================================
@@ -336,15 +336,15 @@ namespace NillyFilesPro
             t.Dark = dark;
             if (dark)
             {
-                t.BgMain = Color.FromArgb(29, 31, 32);
-                t.BgPanel = Color.FromArgb(34, 36, 38);
-                t.BgSurface = Color.FromArgb(39, 41, 43);
+                t.BgMain = Color.FromArgb(20, 21, 25);
+                t.BgPanel = Color.FromArgb(30, 32, 39);
+                t.BgSurface = Color.FromArgb(36, 39, 47);
                 t.BgHover = Color.FromArgb(48, 51, 54);
                 t.BgSel = Color.FromArgb(56, 46, 34);
-                t.BgAltRow = Color.FromArgb(26, 28, 29);
-                t.Border = Color.FromArgb(54, 57, 61);
+                t.BgAltRow = Color.FromArgb(23, 25, 30);
+                t.Border = Color.FromArgb(52, 57, 69);
                 t.FgMain = Color.FromArgb(242, 244, 247);
-                t.FgMuted = Color.FromArgb(154, 160, 168);
+                t.FgMuted = Color.FromArgb(166, 177, 196);
                 t.Accent = Color.FromArgb(252, 150, 31);
                 t.Cyan = Color.FromArgb(102, 217, 239);
                 t.Green = Color.FromArgb(166, 226, 46);
@@ -587,7 +587,7 @@ namespace NillyFilesPro
     }
 
     // ========================================================================
-    // 4. SETTINGS PERSISTENCE (%LOCALAPPDATA%\NillyFilesPro\settings.ini)
+    // 4. Per-account settings. Guests keep a temporary in-memory copy.
     // ========================================================================
     internal sealed class AppSettings
     {
@@ -597,56 +597,79 @@ namespace NillyFilesPro
         public bool ShowPreview = false;
         public List<string> Favorites = new List<string>();
 
-        private static string GetPath()
-        {
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NillyFilesPro");
-            return Path.Combine(dir, "settings.ini");
-        }
-
-        public static AppSettings Load()
-        {
-            AppSettings s = new AppSettings();
-            try
-            {
-                string p = GetPath();
-                if (!File.Exists(p)) return s;
-                string[] lines = File.ReadAllLines(p, Encoding.UTF8);
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    string ln = lines[i].Trim();
-                    int eq = ln.IndexOf('=');
-                    if (eq <= 0) continue;
-                    string k = ln.Substring(0, eq).Trim();
-                    string v = ln.Substring(eq + 1).Trim();
-                    if (k == "DarkTheme") s.DarkTheme = (v != "0");
-                    else if (k == "ShowHidden") s.ShowHidden = (v == "1");
-                    else if (k == "DualPane") s.DualPane = (v == "1");
-                    else if (k == "ShowPreview") s.ShowPreview = (v == "1");
-                    else if (k == "Fav" && !string.IsNullOrEmpty(v) && Directory.Exists(v) && !s.Favorites.Contains(v))
-                        s.Favorites.Add(v);
+        internal void Read(byte[] data){
+            using(var r=new BinaryReader(new MemoryStream(data),Encoding.UTF8)){
+                if(r.ReadByte()!=1)throw new IOException();
+                bool hidden=r.ReadBoolean(),dual=r.ReadBoolean(),preview=r.ReadBoolean();
+                int n=r.ReadInt32();
+                if(n<0||n>10000)throw new IOException();
+                var list=new List<string>();
+                for(int i=0;i<n;i++){
+                    string path=r.ReadString();
+                    if(!String.IsNullOrWhiteSpace(path))list.Add(path);
                 }
+                ShowHidden=hidden;DualPane=dual;ShowPreview=preview;Favorites=list;
             }
-            catch { }
-            return s;
+        }
+        internal byte[] Encode(){
+            using(var m=new MemoryStream())
+            using(var w=new BinaryWriter(m,Encoding.UTF8)){
+                w.Write((byte)1);w.Write(ShowHidden);w.Write(DualPane);w.Write(ShowPreview);
+                if(Favorites.Count>10000)throw new IOException();
+                w.Write(Favorites.Count);
+                foreach(string path in Favorites)w.Write(path);
+                w.Flush();return m.ToArray();
+            }
         }
 
-        public void Save()
-        {
-            try
-            {
-                string p = GetPath();
-                Directory.CreateDirectory(Path.GetDirectoryName(p));
-                StringBuilder sb = new StringBuilder();
-                sb.AppendLine("DarkTheme=" + (DarkTheme ? "1" : "0"));
-                sb.AppendLine("ShowHidden=" + (ShowHidden ? "1" : "0"));
-                sb.AppendLine("DualPane=" + (DualPane ? "1" : "0"));
-                sb.AppendLine("ShowPreview=" + (ShowPreview ? "1" : "0"));
-                for (int i = 0; i < Favorites.Count; i++)
-                    sb.AppendLine("Fav=" + Favorites[i]);
-                File.WriteAllText(p, sb.ToString(), Encoding.UTF8);
-            }
-            catch { }
-        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
 
     // ========================================================================
@@ -698,7 +721,7 @@ namespace NillyFilesPro
     // ========================================================================
     // 6. TABBED FILE PANE (Virtual ListView + Breadcrumb + Live Filter)
     // ========================================================================
-    internal sealed class FilePane : Panel
+    internal sealed partial class FilePane : Panel
     {
         private readonly MainForm _owner;
         private readonly Panel _activeBar;
@@ -739,8 +762,8 @@ namespace NillyFilesPro
             Padding = new Padding(0);
 
             _activeBar = new Panel { Dock = DockStyle.Top, Height = 2 };
-            _tabStrip = new Panel { Dock = DockStyle.Top, Height = 30 };
-            _navBar = new Panel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 5, 6, 5) };
+            _tabStrip = new Panel { Dock = DockStyle.Top, Height = 39 };
+            _navBar = new Panel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(6, 5, 6, 5) };
 
             _btnBack = MakeNavBtn(AkIcon.ChevLeft, "Πίσω (Alt+Left)", delegate { GoBack(); });
             _btnFwd = MakeNavBtn(AkIcon.ChevRight, "Εμπρός (Alt+Right)", delegate { GoForward(); });
@@ -750,7 +773,7 @@ namespace NillyFilesPro
 
             _txtPath = new TextBox
             {
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = BorderStyle.None,
                 Font = _uiFont,
                 Height = 24
             };
@@ -775,7 +798,7 @@ namespace NillyFilesPro
 
             _txtFilter = new TextBox
             {
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = BorderStyle.None,
                 Font = _uiFont,
                 Width = 155,
                 Height = 24
@@ -799,8 +822,8 @@ namespace NillyFilesPro
             _navBar.Controls.Add(_btnUp);
             _navBar.Controls.Add(_btnRefresh);
             _navBar.Controls.Add(_btnStar);
-            _navBar.Controls.Add(_txtPath);
-            _navBar.Controls.Add(_txtFilter);
+            AddField(_txtPath,false); AddField(_txtFilter,true);
+
             _navBar.Resize += delegate { LayoutNavBar(); };
 
             _lv = new DoubleBufferedListView
@@ -820,7 +843,7 @@ namespace NillyFilesPro
             _lv.Columns.Add("Τροποποίηση", 132, HorizontalAlignment.Left);
             _lv.Columns.Add("Τύπος", 125, HorizontalAlignment.Left);
             _lv.Columns.Add("Μέγεθος", 92, HorizontalAlignment.Right);
-
+            _lv.SmallImageList=new ImageList{ImageSize=new Size(16,34)};
             _lv.RetrieveVirtualItem += Lv_RetrieveVirtualItem;
             _lv.DrawColumnHeader += Lv_DrawColumnHeader;
             _lv.DrawSubItem += Lv_DrawSubItem;
@@ -842,7 +865,7 @@ namespace NillyFilesPro
             _lblFooter = new Label
             {
                 Dock = DockStyle.Bottom,
-                Height = 24,
+                Height = 32,AutoEllipsis=true,
                 Font = _smallFont,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(8, 0, 8, 0)
@@ -866,8 +889,8 @@ namespace NillyFilesPro
                 Kind = AkKind.Secondary,
                 Icon = icon,
                 Text = "",
-                Width = 28,
-                Height = 26,
+                Width = 29,
+                Height = 30,
                 Radius = 6,
                 Font = _boldFont
             };
@@ -879,17 +902,44 @@ namespace NillyFilesPro
         private void LayoutNavBar()
         {
             int x = 6;
-            int y = 5;
+            int y = 7;
             AkButton[] btns = new AkButton[] { _btnBack, _btnFwd, _btnUp, _btnRefresh, _btnStar };
             for (int i = 0; i < btns.Length; i++)
             {
                 btns[i].Location = new Point(x, y);
-                x += 31;
+                x += 33;
             }
-            int filterW = Math.Max(110, Math.Min(185, _navBar.Width / 4));
-            _txtFilter.SetBounds(_navBar.Width - filterW - 6, y + 1, filterW, 24);
-            int pathW = Math.Max(80, _txtFilter.Left - x - 8);
-            _txtPath.SetBounds(x + 2, y + 1, pathW, 24);
+            bool compact=_navBar.Width<416;
+            _navBar.Height=compact?80:44;
+            if(compact){
+                _txtFilter.Parent.SetBounds(x,y,Math.Max(50,_navBar.Width-x-7),30);
+                _txtPath.Parent.SetBounds(6,43,Math.Max(60,_navBar.Width-13),30);
+                return;
+            }
+            int filterW=Math.Max(77,Math.Min(216,_navBar.Width/4));
+            _txtFilter.Parent.SetBounds(_navBar.Width-filterW-7,y,filterW,30);
+            _txtPath.Parent.SetBounds(x+2,y,Math.Max(36,_txtFilter.Parent.Left-x-9),30);
+        }
+        private void AddField(TextBox input,bool search){
+            var box=new Panel();
+            box.Controls.Add(input);
+            input.AccessibleName=search?"Φίλτρο":"Διαδρομή";
+            box.Resize+=delegate{int left=search?26:9;input.SetBounds(left,(box.Height-input.PreferredHeight)/2,Math.Max(10,box.Width-left-7),input.PreferredHeight);};
+            input.Enter+=delegate{box.Invalidate();};input.Leave+=delegate{box.Invalidate();};
+            box.Click+=delegate{input.Focus();};
+            box.Paint+=delegate(object sender,PaintEventArgs e){
+                var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using(var shape=AkDraw.RoundRect(.5f,.5f,box.Width-1,box.Height-1,8))
+                using(var b=new SolidBrush(input.BackColor))
+                using(var p=new Pen(input.Focused?_theme.Accent:_theme.Border)){
+                    g.FillPath(b,shape);g.DrawPath(p,shape);
+                }
+                if(search)AkDraw.DrawIcon(g,AkIcon.Search,14,15,14,_theme.FgMuted);
+            };
+            _navBar.Controls.Add(box);
+
+
+
         }
 
         public void SetActiveVisual(bool active)
@@ -916,11 +966,11 @@ namespace NillyFilesPro
                 btns[i].Invalidate();
             }
 
-            _txtPath.BackColor = t.Dark ? Color.FromArgb(24, 26, 27) : Color.White;
+            _txtPath.BackColor = t.Dark ? Color.FromArgb(20, 21, 25) : Color.White;
             _txtPath.ForeColor = t.FgMain;
-            _txtFilter.BackColor = t.Dark ? Color.FromArgb(24, 26, 27) : Color.White;
+            _txtFilter.BackColor = t.Dark ? Color.FromArgb(20, 21, 25) : Color.White;
             _txtFilter.ForeColor = t.FgMain;
-            _lv.BackColor = t.Dark ? Color.FromArgb(24, 26, 27) : Color.White;
+            _lv.BackColor = t.Dark ? Color.FromArgb(20, 21, 25) : Color.White;
             _lv.ForeColor = t.FgMain;
             Native.SetDarkScrollbars(_lv, t.Dark);
             _lv.Invalidate();
@@ -986,7 +1036,7 @@ namespace NillyFilesPro
                     Dark = _theme.Dark,
                     Text = label,
                     AutoSize = false,
-                    Height = 26,
+                    Height = 32,
                     Width = Math.Max(84, Math.Min(178, TextRenderer.MeasureText(label, active ? _boldFont : _smallFont).Width + 24)),
                     Location = new Point(x, 3),
                     Font = active ? _boldFont : _smallFont
@@ -1198,20 +1248,25 @@ namespace NillyFilesPro
             if (_lv.Columns.Count < 4) return;
             int cw = _lv.ClientSize.Width;
             if (cw <= 80) return;
-            if (cw < 560)
-            {
-                _lv.Columns[1].Width = 104;
-                _lv.Columns[2].Width = 82;
-                _lv.Columns[3].Width = 74;
-            }
-            else
-            {
-                _lv.Columns[1].Width = 132;
-                _lv.Columns[2].Width = 125;
-                _lv.Columns[3].Width = 92;
-            }
-            int fixedW = _lv.Columns[1].Width + _lv.Columns[2].Width + _lv.Columns[3].Width + 22;
-            _lv.Columns[0].Width = Math.Max(130, cw - fixedW);
+            int date=cw>=410?127:0,type=cw>=545?106:0,size=82;
+            _lv.BeginUpdate();
+            try{
+                _lv.Columns[1].Width=date;_lv.Columns[2].Width=type;_lv.Columns[3].Width=size;
+                _lv.Columns[0].Width=Math.Max(100,cw-date-type-size-1);
+            }finally{_lv.EndUpdate();}
+
+
+
+
+
+
+
+
+
+
+
+
+
         }
 
         private void UpdateFooterAndPreview()
@@ -1256,6 +1311,7 @@ namespace NillyFilesPro
 
         private void Lv_DrawColumnHeader(object sender, DrawListViewColumnHeaderEventArgs e)
         {
+            if(e.Bounds.Width<2)return;
             using (SolidBrush br = new SolidBrush(_theme.BgPanel)) e.Graphics.FillRectangle(br, e.Bounds);
             using (Pen p = new Pen(_theme.Border))
             {
@@ -1274,12 +1330,13 @@ namespace NillyFilesPro
 
         private void Lv_DrawSubItem(object sender, DrawListViewSubItemEventArgs e)
         {
+            if(e.Bounds.Width<2)return;
             if (e.ItemIndex < 0 || e.ItemIndex >= _visible.Count) return;
             FileEntry f = _visible[e.ItemIndex];
             bool sel = _lv.SelectedIndices.Contains(e.ItemIndex);
             Color bg = sel ? _theme.BgSel : ((e.ItemIndex % 2 == 0) ? _theme.BgMain : _theme.BgAltRow);
             using (SolidBrush br = new SolidBrush(bg)) e.Graphics.FillRectangle(br, e.Bounds);
-
+            if(sel && e.ColumnIndex==0)using(var b=new SolidBrush(_theme.Accent))e.Graphics.FillRectangle(b,e.Bounds.X,e.Bounds.Y+3,3,e.Bounds.Height-6);
             if (e.ColumnIndex == 0)
             {
                 DrawMiniBadge(e.Graphics, f.BadgeKind, e.Bounds.X + 7, e.Bounds.Y + (e.Bounds.Height - 14) / 2);
@@ -1777,21 +1834,22 @@ namespace NillyFilesPro
             };
             return m;
         }
+        protected override void Dispose(bool disposing){if(disposing && _lv!=null && _lv.SmallImageList!=null)_lv.SmallImageList.Dispose();base.Dispose(disposing);}
     }
 
     // ========================================================================
     // 7. MAIN FORM (Header + Sidebar + Single/Dual Pane + On-Demand Preview + Info)
     // ========================================================================
-    internal sealed class MainForm : Form
+    internal sealed partial class MainForm : Form
     {
         private readonly AppSettings _settings;
         private Theme _theme;
         private readonly ToolTip _tip = new ToolTip();
 
-        private readonly Panel _header;
-        private readonly PictureBox _logoBox;
-        private readonly Label _lblTitle;
-        private readonly Label _lblSub;
+
+
+
+
         private readonly FlowLayoutPanel _topActions;
         private readonly AkButton _btnDual, _btnHidden, _btnPreview, _btnTheme, _btnInfo;
 
@@ -1812,10 +1870,10 @@ namespace NillyFilesPro
 
         private readonly Panel _statusBar;
         private readonly Label _lblStatus;
-        private readonly LinkLabel _lnkBrand;
+        private readonly Label _lblCredit;
 
         private Bitmap _logoBmp;
-        private readonly Font _fontTitle = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+
         private readonly Font _fontUi = new Font("Segoe UI", 9.0f, FontStyle.Regular);
         private readonly Font _fontBold = new Font("Segoe UI", 9.0f, FontStyle.Bold);
         private readonly Font _fontSmall = new Font("Segoe UI", 8.2f, FontStyle.Regular);
@@ -1828,46 +1886,47 @@ namespace NillyFilesPro
 
         public MainForm(string startPath, bool smokeMode)
         {
-            _settings = smokeMode ? new AppSettings() : AppSettings.Load();
-            if (!smokeMode)
-            {
-                try
-                {
-                    string suiteTheme = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"NillySuite\suite.theme");
-                    string localIni = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"NillyFilesPro\settings.ini");
-                    if (File.Exists(suiteTheme) && (!File.Exists(localIni) || File.GetLastWriteTimeUtc(suiteTheme) > File.GetLastWriteTimeUtc(localIni)))
-                    {
-                        string s = File.ReadAllText(suiteTheme, Encoding.ASCII).Trim();
-                        if (s.Equals("light", StringComparison.OrdinalIgnoreCase)) _settings.DarkTheme = false;
-                        else if (s.Equals("dark", StringComparison.OrdinalIgnoreCase)) _settings.DarkTheme = true;
-                    }
-                }
-                catch { }
-            }
+            Profile=new FilesProfile(); _signed=Profile.Member;
+            _settings=smokeMode?new AppSettings():Profile.Options;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             _theme = Theme.Create(_settings.DarkTheme);
 
-            Text = "NillyFiles Pro — Ultra-Light File Explorer | Nilly graphics";
-            Size = new Size(1180, 720);
-            MinimumSize = new Size(680, 440);
+            Text="NillyFiles Pro"; Size=new Size(1180,740); MinimumSize=new Size(840,520);
+
+
             StartPosition = FormStartPosition.CenterScreen;
 
-            string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "NillyFilesPro.ico");
-            if (File.Exists(icoPath))
-            {
-                try { _logoBmp = Native.LoadCrispIconBitmap(icoPath, 26); } catch { }
-                try { Icon = new Icon(icoPath); } catch { }
-            }
 
-            // ---- Top Header ----
-            _header = new Panel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(10, 0, 10, 0) };
-            _logoBox = new PictureBox { Size = new Size(26, 26), Location = new Point(12, 11), SizeMode = PictureBoxSizeMode.Zoom, Image = _logoBmp };
-            _lblTitle = new Label { Text = "NillyFiles Pro", AutoSize = true, Location = new Point(44, 6), Font = _fontTitle };
-            _lblSub = new Label { Text = "Ultra-Light Explorer · 0 MB Idle RAM", AutoSize = true, Location = new Point(45, 27), Font = new Font("Segoe UI", 7.6f) };
-            _header.Paint += delegate(object s, PaintEventArgs pe)
-            {
-                using (Pen p = new Pen(_theme.Border))
-                    pe.Graphics.DrawLine(p, 0, _header.Height - 1, _header.Width, _header.Height - 1);
-            };
+            try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);_logoBmp=Icon.ToBitmap();}catch{}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             _topActions = new FlowLayoutPanel
             {
@@ -1875,17 +1934,17 @@ namespace NillyFilesPro
                 AutoSize = true,
                 WrapContents = false,
                 FlowDirection = FlowDirection.LeftToRight,
-                Padding = new Padding(0, 9, 0, 0)
+                Padding = new Padding(0, 12, 0, 0)
             };
 
-            _btnDual = MakeTopBtn("Διπλό (F3)", 106, AkIcon.Split, "Εναλλαγή Διπλού Παραθύρου (Dual-Pane F3)", delegate { ToggleDualPane(); });
-            _btnHidden = MakeTopBtn("Κρυφά", 86, AkIcon.Filter, "Εμφάνιση/Απόκρυψη κρυφών αρχείων (Ctrl+H)", delegate { ToggleHidden(); });
-            _btnPreview = MakeTopBtn("Προεπ.", 90, AkIcon.List, "Εναλλαγή πάνελ προεπισκόπησης (Alt+P)", delegate { TogglePreview(); });
+            _btnDual = MakeTopBtn("Δύο παράθυρα", 149, AkIcon.Split, "Εναλλαγή Διπλού Παραθύρου (Dual-Pane F3)", delegate { ToggleDualPane(); });
+            _btnHidden = MakeTopBtn("Κρυφά", 98, AkIcon.Filter, "Εμφάνιση/Απόκρυψη κρυφών αρχείων (Ctrl+H)", delegate { ToggleHidden(); });
+            _btnPreview = MakeTopBtn("Προεπισκόπηση", 160, AkIcon.List, "Εναλλαγή πάνελ προεπισκόπησης (Alt+P)", delegate { TogglePreview(); });
             _btnTheme = MakeTopBtn("", 32, AkIcon.Sun, "Αλλαγή Dark / Light θέματος", delegate { ToggleTheme(); });
-            _btnInfo = MakeTopBtn("", 32, AkIcon.Info, "Πληροφορίες Ultra-Light Specs & Συντομεύσεις", delegate { ShowInfoDialog(); });
+            _btnInfo = MakeTopBtn("", 37, AkIcon.Info, "Πληροφορίες Ultra-Light Specs & Συντομεύσεις", delegate { ShowInfoDialog(); });
 
-            _topActions.Controls.AddRange(new Control[] { _btnDual, _btnHidden, _btnPreview, _btnTheme, _btnInfo });
-            _header.Controls.AddRange(new Control[] { _logoBox, _lblTitle, _lblSub, _topActions });
+            _topActions.Controls.AddRange(new Control[] { _btnDual, _btnHidden, _btnPreview, _btnInfo });
+            BuildSuiteBar();
 
             // ---- Left Sidebar (Quick Access + Favorites + Drives) ----
             _sidebar = new Panel { Dock = DockStyle.Left, Width = 204, Padding = new Padding(0, 4, 1, 4) };
@@ -1910,16 +1969,16 @@ namespace NillyFilesPro
                 Multiline = true,
                 ReadOnly = true,
                 ScrollBars = ScrollBars.Vertical,
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = BorderStyle.None,
                 Font = new Font("Consolas", 8.4f),
                 Visible = false
             };
-            _prevMeta = new Label { Dock = DockStyle.Fill, Font = _fontSmall, Padding = new Padding(0, 8, 0, 8) };
+            _prevMeta = new Label { Dock = DockStyle.Fill, AutoEllipsis=true, Font = _fontSmall, Padding = new Padding(0, 8, 0, 8) };
             _prevBtnOpen = new Button
             {
                 Text = "Άνοιγμα αρχείου",
                 Dock = DockStyle.Bottom,
-                Height = 30,
+                Height = 36,
                 FlatStyle = FlatStyle.Flat,
                 Font = _fontBold,
                 Cursor = Cursors.Hand,
@@ -1960,49 +2019,50 @@ namespace NillyFilesPro
             _activePane = _leftPane;
 
             // ---- Bottom Status Bar ----
-            _statusBar = new Panel { Dock = DockStyle.Bottom, Height = 26, Padding = new Padding(10, 0, 10, 0) };
-            _lblStatus = new Label { Dock = DockStyle.Fill, Font = _fontSmall, TextAlign = ContentAlignment.MiddleLeft };
-            _lnkBrand = new LinkLabel
-            {
-                Text = "created by Nilly graphics (Sotiris Christos) — nillygraphics.com",
-                Dock = DockStyle.Right,
-                AutoSize = true,
-                Font = _fontSmall,
-                TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(8, 5, 2, 0),
-                LinkBehavior = LinkBehavior.HoverUnderline
-            };
-            _lnkBrand.LinkClicked += delegate { OpenUrl("https://nillygraphics.com/"); };
+            _statusBar = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(10, 0, 10, 0) };
+            _lblStatus = new Label { Dock = DockStyle.Fill, AutoEllipsis=true, Font = _fontSmall, TextAlign = ContentAlignment.MiddleLeft };
+            _lblCredit=new Label{Dock=DockStyle.Right,Width=255,Font=_fontSmall,TextAlign=ContentAlignment.MiddleRight};
+
+
+
+
+
+
+
+
+
+
             _statusBar.Controls.Add(_lblStatus);
-            _statusBar.Controls.Add(_lnkBrand);
+            _statusBar.Controls.Add(_lblCredit);
 
             // Dock order: Fill first, then sides, then top/bottom
             Controls.Add(_splitPanes);
             Controls.Add(_previewPanel);
             Controls.Add(_sidebar);
-            Controls.Add(_header);
+            Controls.Add(_brand);
             Controls.Add(_statusBar);
 
             HandleCreated += delegate
             {
                 Native.SetDarkTitlebar(Handle, _theme.Dark);
-                Native.ApplyCrispTaskbarIcon(this, icoPath);
+
             };
-            Shown += delegate { Native.TrimMemory(); };
+            Shown+=delegate{ArrangePanes();Native.TrimMemory();};
+            _sessionCheck.Tick+=delegate{WatchSession();}; if(_signed&&!smokeMode)_sessionCheck.Start();
             FormClosing += delegate
             {
-                if (!smokeMode) _settings.Save();
+                if (!smokeMode && _signed&&!Profile.ReloadProfile)Profile.SaveSettings();
             };
 
             Resize += delegate
             {
-                if (_lblSub != null) _lblSub.Visible = (ClientSize.Width >= 740);
-                if (_lnkBrand != null) _lnkBrand.Visible = (ClientSize.Width >= 720);
-                if (_header != null) _header.Invalidate();
+                ArrangePanes();
+
+
             };
 
             SetActivePane(_leftPane);
-            BuildSidebar();
+
             ApplyThemeAll();
         }
 
@@ -2014,7 +2074,7 @@ namespace NillyFilesPro
                 Icon = icon,
                 Text = text,
                 Width = w,
-                Height = 29,
+                Height = 36,
                 Font = _fontBold,
                 Margin = new Padding(5, 0, 0, 0)
             };
@@ -2095,10 +2155,10 @@ namespace NillyFilesPro
         public void ToggleDualPane()
         {
             _settings.DualPane = !_settings.DualPane;
-            _splitPanes.Panel2Collapsed = !_settings.DualPane;
+            _splitPanes.Panel2Collapsed = !_settings.DualPane; ArrangePanes();
             if (_settings.DualPane)
             {
-                try { _splitPanes.SplitterDistance = Math.Max(220, _splitPanes.Width / 2); } catch { }
+                _splitPanes.SplitterDistance=_splitPanes.Width/2;
                 _rightPane.Reload();
             }
             else
@@ -2120,7 +2180,7 @@ namespace NillyFilesPro
         public void TogglePreview()
         {
             _settings.ShowPreview = !_settings.ShowPreview;
-            _previewPanel.Visible = _settings.ShowPreview;
+            _previewPanel.Visible = _settings.ShowPreview; ArrangePanes();
             StyleTopButtons();
             if (_settings.ShowPreview)
             {
@@ -2131,7 +2191,7 @@ namespace NillyFilesPro
 
         public void ToggleTheme()
         {
-            _settings.DarkTheme = !_settings.DarkTheme;
+            Profile.ChangeTheme(); _settings.DarkTheme=Profile.Options.DarkTheme;
             _theme = Theme.Create(_settings.DarkTheme);
             Native.SetDarkTitlebar(Handle, _theme.Dark);
             ApplyThemeAll();
@@ -2141,23 +2201,23 @@ namespace NillyFilesPro
         {
             BackColor = _theme.BgMain;
             ForeColor = _theme.FgMain;
-            _header.BackColor = _theme.BgPanel;
-            _lblTitle.ForeColor = _theme.FgMain;
-            _lblSub.ForeColor = _theme.Accent;
+            SetPalette();
+
+
             _sidebar.BackColor = _theme.BgPanel;
             _sideFlow.BackColor = _theme.BgPanel;
             _splitPanes.BackColor = _theme.Border;
             _previewPanel.BackColor = _theme.BgPanel;
             _previewPanel.ForeColor = _theme.FgMain;
-            _prevText.BackColor = _theme.BgSurface;
+            Native.SetDarkScrollbars(_prevText,_theme.Dark); _prevText.BackColor = _theme.BgSurface;
             _prevText.ForeColor = _theme.FgMain;
             _prevMeta.ForeColor = _theme.FgMuted;
             _prevBtnOpen.BackColor = _theme.Accent;
             _prevBtnOpen.ForeColor = Color.FromArgb(20, 22, 26);
             _statusBar.BackColor = _theme.BgPanel;
             _lblStatus.ForeColor = _theme.FgMuted;
-            _lnkBrand.LinkColor = _theme.FgMuted;
-            _lnkBrand.ActiveLinkColor = _theme.Accent;
+
+
 
             StyleTopButtons();
             _leftPane.ApplyTheme(_theme);
@@ -2171,10 +2231,10 @@ namespace NillyFilesPro
             _btnHidden.Active = _settings.ShowHidden;
             _btnPreview.Active = _settings.ShowPreview;
             _btnTheme.Icon = _theme.Dark ? AkIcon.Sun : AkIcon.Moon;
-            _btnInfo.Kind = AkKind.AccentOutline;
+            _btnInfo.Kind = AkKind.Secondary;
             AkButton[] all = new AkButton[] { _btnDual, _btnHidden, _btnPreview, _btnTheme, _btnInfo };
-            for (int i = 0; i < all.Length; i++) { all[i].Dark = _theme.Dark; all[i].Invalidate(); }
-            _header.Invalidate();
+            for (int i = 0; i < all.Length; i++) { all[i].Kind=all[i].Active?AkKind.AccentOutline:AkKind.Secondary; all[i].Dark = _theme.Dark; all[i].Invalidate(); }
+            _brand.Invalidate();
         }
 
         // ---- Sidebar: Quick Access + Favorites + Drives with Free-Space Bars ----
@@ -2190,7 +2250,7 @@ namespace NillyFilesPro
 
             AddSideHeader("ΓΡΗΓΟΡΗ ΠΡΟΣΒΑΣΗ");
             string user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            AddSideLink("⌂  Επιφάνεια", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            AddSideLink("⌂  Επιφάνεια εργασίας", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             AddSideLink("↓  Λήψεις", Path.Combine(user, "Downloads"));
             AddSideLink("≡  Έγγραφα", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
             AddSideLink("▣  Εικόνες", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
@@ -2243,12 +2303,12 @@ namespace NillyFilesPro
 
         private void AddSideLink(string label, string path)
         {
-            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
+            if (string.IsNullOrEmpty(path) ) return;
             Button b = new Button
             {
                 Text = label,
                 Width = 180,
-                Height = 27,
+                Height = 31,
                 FlatStyle = FlatStyle.Flat,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = _fontUi,
@@ -2256,12 +2316,12 @@ namespace NillyFilesPro
                 ForeColor = _theme.FgMain,
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 0, 1),
-                Padding = new Padding(6, 0, 4, 0),
+                Padding = new Padding(8, 0, 4, 0),
                 TabStop = false
             };
             b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.MouseOverBackColor = _theme.BgHover;
-            b.Click += delegate { _activePane.Navigate(path, true); _activePane.FocusList(); };
+            b.Click += delegate { if(!Directory.Exists(path)){SetStatus("Ο φάκελος δεν είναι διαθέσιμος.");return;} _activePane.Navigate(path, true); _activePane.FocusList(); };
             AkButton.SetHint(_tip, b, path);
             _sideFlow.Controls.Add(b);
         }
@@ -2322,7 +2382,7 @@ namespace NillyFilesPro
 
             if (entry == null)
             {
-                _prevMeta.Text = "Επίλεξε ένα αρχείο για γρήγορη προεπισκόπηση.\n\n(0 MB overhead όταν είναι κλειστή)";
+                _prevMeta.Text="Επίλεξε ένα αρχείο για προεπισκόπηση.";
                 return;
             }
 
@@ -2336,7 +2396,7 @@ namespace NillyFilesPro
                     using (Image img = Image.FromStream(ms))
                     {
                         extra = string.Format("Διαστάσεις: {0} × {1} px\n", img.Width, img.Height);
-                        Bitmap thumb = new Bitmap(Math.Min(240, img.Width), Math.Min(180, img.Height));
+                        double scale=Math.Min(1,Math.Min(240.0/img.Width,180.0/img.Height)); Bitmap thumb=new Bitmap(Math.Max(1,(int)(img.Width*scale)),Math.Max(1,(int)(img.Height*scale)));
                         using (Graphics g = Graphics.FromImage(thumb))
                         {
                             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -2398,7 +2458,7 @@ namespace NillyFilesPro
                 Native.SetDarkTitlebar(dlg.Handle, _theme.Dark);
 
                 PictureBox pic = new PictureBox { Size = new Size(42, 42), Location = new Point(18, 16), SizeMode = PictureBoxSizeMode.Zoom, Image = _logoBmp };
-                Label hdr = new Label { Text = "NillyFiles Pro v1.2.2", Location = new Point(70, 16), AutoSize = true, Font = new Font("Segoe UI", 13.0f, FontStyle.Bold), ForeColor = _theme.FgMain };
+                Label hdr = new Label { Text = "NillyFiles Pro v1.3.0", Location = new Point(70, 16), AutoSize = true, Font = new Font("Segoe UI", 13.0f, FontStyle.Bold), ForeColor = _theme.FgMain };
                 Label sub = new Label { Text = "Ultra-Light Native Windows 10/11 Tabbed & Dual-Pane File Explorer", Location = new Point(72, 42), AutoSize = true, Font = _fontSmall, ForeColor = _theme.Accent, UseMnemonic = false };
 
                 Panel card = new Panel { Location = new Point(18, 72), Size = new Size(474, 170), BackColor = _theme.BgPanel };
@@ -2411,10 +2471,13 @@ namespace NillyFilesPro
                     Text = string.Format(
                         "• Μέγεθος EXE στον δίσκο:  {0:0.0} KB  (0 εξωτερικά DLL · 0 WebView2 · 0 Electron)\n" +
                         "• Τρέχουσα RAM ανοιχτό:  ~{1} MB  |  Κλειστό:  0 MB RAM & 0% CPU\n" +
-                        "• Ταχύτητα:  Win32 FindFirstFileExW + Virtual ListView (10.000+ αρχεία σε ms)\n" +
-                        "• Σύγκριση vs Win 11 Explorer:  Χωρίς XAML/WinUI lag, χωρίς cloud/AI hooks\n" +
-                        "• 100% Ασφαλές:  ΔΕΝ απεγκαθιστά ούτε πειράζει το Windows explorer.exe\n" +
-                        "• Διαγραφή:  Ασφαλής Κάδος Ανακύκλωσης (Recycle Bin) · Zero Admin",
+                    "• Δύο παράθυρα, καρτέλες και προεπισκόπηση αρχείων.\n" +
+                    "• Ως επισκέπτης οι προτιμήσεις ισχύουν μέχρι το κλείσιμο.\n" +
+                    "• Με σύνδεση αποθηκεύονται τοπικά τα αγαπημένα και οι ρυθμίσεις.\n" +
+                    "• Τα δικαιώματα αρχείων καθορίζονται από τα Windows.",
+
+
+
                         exeKb, ramMb)
                 };
                 card.Controls.Add(specs);
@@ -2432,7 +2495,7 @@ namespace NillyFilesPro
                            "Ctrl+H  Κρυφά αρχεία    ·    Alt+P  Προεπισκόπηση    ·    Alt+Enter  Ιδιότητες"
                 };
 
-                LinkLabel lnkSite = new LinkLabel { Text = "created by Nilly graphics (Sotiris Christos) — https://nillygraphics.com/", Location = new Point(18, 376), AutoSize = true, Font = _fontSmall, LinkColor = _theme.Accent };
+                LinkLabel lnkSite = new LinkLabel { Text = "created by Nilly graphics — https://nillygraphics.com/", Location = new Point(18, 376), AutoSize = true, Font = _fontSmall, LinkColor = _theme.Accent };
                 lnkSite.LinkClicked += delegate { OpenUrl("https://nillygraphics.com/"); };
 
                 LinkLabel lnkGit = new LinkLabel { Text = "GitHub (MIT Open Source · 0€): https://github.com/nillynp/nillyfiles-pro", Location = new Point(18, 396), AutoSize = true, Font = _fontSmall, LinkColor = _theme.Cyan };
@@ -2495,7 +2558,7 @@ namespace NillyFilesPro
             {
                 if (_logoBmp != null) { _logoBmp.Dispose(); _logoBmp = null; }
                 if (_prevImg != null && _prevImg.Image != null) { _prevImg.Image.Dispose(); _prevImg.Image = null; }
-                _fontTitle.Dispose();
+                _sessionCheck.Dispose();if(Profile!=null)Profile.Dispose();
                 _fontUi.Dispose();
                 _fontBold.Dispose();
                 _fontSmall.Dispose();
@@ -2527,7 +2590,18 @@ namespace NillyFilesPro
             }
 
             string startPath = (args != null && args.Length > 0 && Directory.Exists(args[0])) ? args[0] : null;
-            Application.Run(SuiteUpdater.Attach(new MainForm(startPath, false), "nillyfiles-pro", "NillyFiles-Pro", "Install_NillyFilesPro.ps1"));
+            bool reload;
+            do{
+                using(var window=new MainForm(startPath,false)){
+#if PREVIEW
+                    Application.Run(window);
+#else
+                    Application.Run(SuiteUpdater.Attach(window, "nillyfiles-pro", "NillyFiles-Pro", "Install_NillyFilesPro.ps1"));
+#endif
+                    reload=window.ReloadProfile;
+                }
+                startPath=null;
+            }while(reload);
             return 0;
         }
 
@@ -2958,530 +3032,6 @@ namespace NillyFilesPro
             psi.CreateNoWindow = true;
             System.Diagnostics.Process.Start(psi);
             if (onExit != null) onExit();
-        }
-    }
-
-    // ========================================================================
-    // ARIAKIT-INSPIRED MINIMAL VECTOR UI KIT (Zero DLLs · 1.5px Stroke Icons)
-    // ========================================================================
-    internal enum AkKind { Primary, Secondary, Ghost, Tab, AccentOutline, Danger }
-
-    internal enum AkIcon
-    {
-        None, Refresh, Sun, Moon, Search, Pin, Info, Play, Pause, Stop,
-        Plus, Minus, Close, Up, Down, Folder, Copy, Trash, Check, Swap,
-        Download, Link, Split, Pipette, Bolt, List, Filter, Shield, Lock, Unlock,
-        Edit, Save, External, Bold, Italic, Undo, ChevLeft, ChevRight, Star
-    }
-
-    internal static class AkDraw
-    {
-        public static System.Drawing.Drawing2D.GraphicsPath RoundRect(float x, float y, float w, float h, float r)
-        {
-            System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath();
-            float d = System.Math.Min(r * 2f, System.Math.Min(w, h));
-            if (d <= 0.5f) { p.AddRectangle(new System.Drawing.RectangleF(x, y, w, h)); return p; }
-            p.AddArc(x, y, d, d, 180, 90);
-            p.AddArc(x + w - d, y, d, d, 270, 90);
-            p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-            p.AddArc(x, y + h - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
-        public static void DrawIcon(System.Drawing.Graphics g, AkIcon icon, float cx, float cy, float sz, System.Drawing.Color color)
-        {
-            if (icon == AkIcon.None) return;
-            System.Drawing.Drawing2D.SmoothingMode oldSm = g.SmoothingMode;
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            float r = sz * 0.5f;
-            using (System.Drawing.Pen pen = new System.Drawing.Pen(color, 1.5f))
-            using (System.Drawing.SolidBrush br = new System.Drawing.SolidBrush(color))
-            {
-                pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
-                pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
-                pen.LineJoin = System.Drawing.Drawing2D.LineJoin.Round;
-                switch (icon)
-                {
-                    case AkIcon.Refresh:
-                        g.DrawArc(pen, cx - r * 0.82f, cy - r * 0.82f, r * 1.64f, r * 1.64f, -55, 295);
-                        g.DrawLine(pen, cx + r * 0.28f, cy - r * 0.85f, cx + r * 0.62f, cy - r * 0.52f);
-                        g.DrawLine(pen, cx + r * 0.62f, cy - r * 0.52f, cx + r * 0.20f, cy - r * 0.42f);
-                        break;
-                    case AkIcon.Sun:
-                        g.DrawEllipse(pen, cx - r * 0.42f, cy - r * 0.42f, r * 0.84f, r * 0.84f);
-                        for (int i = 0; i < 8; i++)
-                        {
-                            double a = i * System.Math.PI / 4.0;
-                            float x1 = cx + (float)(System.Math.Cos(a) * r * 0.68f);
-                            float y1 = cy + (float)(System.Math.Sin(a) * r * 0.68f);
-                            float x2 = cx + (float)(System.Math.Cos(a) * r * 0.94f);
-                            float y2 = cy + (float)(System.Math.Sin(a) * r * 0.94f);
-                            g.DrawLine(pen, x1, y1, x2, y2);
-                        }
-                        break;
-                    case AkIcon.Moon:
-                        g.DrawArc(pen, cx - r * 0.78f, cy - r * 0.78f, r * 1.56f, r * 1.56f, 40, 235);
-                        g.DrawArc(pen, cx - r * 0.30f, cy - r * 0.92f, r * 1.32f, r * 1.32f, 115, 130);
-                        break;
-                    case AkIcon.Search:
-                        g.DrawEllipse(pen, cx - r * 0.82f, cy - r * 0.82f, r * 1.24f, r * 1.24f);
-                        g.DrawLine(pen, cx + r * 0.25f, cy + r * 0.25f, cx + r * 0.82f, cy + r * 0.82f);
-                        break;
-                    case AkIcon.Pin:
-                        g.DrawLine(pen, cx - r * 0.48f, cy - r * 0.72f, cx + r * 0.48f, cy - r * 0.72f);
-                        g.DrawLine(pen, cx - r * 0.34f, cy - r * 0.72f, cx - r * 0.56f, cy + r * 0.14f);
-                        g.DrawLine(pen, cx + r * 0.34f, cy - r * 0.72f, cx + r * 0.56f, cy + r * 0.14f);
-                        g.DrawLine(pen, cx - r * 0.66f, cy + r * 0.14f, cx + r * 0.66f, cy + r * 0.14f);
-                        g.DrawLine(pen, cx, cy + r * 0.14f, cx, cy + r * 0.86f);
-                        break;
-                    case AkIcon.Info:
-                        g.DrawEllipse(pen, cx - r * 0.85f, cy - r * 0.85f, r * 1.70f, r * 1.70f);
-                        g.DrawLine(pen, cx, cy - r * 0.08f, cx, cy + r * 0.48f);
-                        g.FillEllipse(br, cx - 1.1f, cy - r * 0.52f, 2.2f, 2.2f);
-                        break;
-                    case AkIcon.Play:
-                        g.FillPolygon(br, new System.Drawing.PointF[] {
-                            new System.Drawing.PointF(cx - r * 0.45f, cy - r * 0.68f),
-                            new System.Drawing.PointF(cx + r * 0.68f, cy),
-                            new System.Drawing.PointF(cx - r * 0.45f, cy + r * 0.68f)
-                        });
-                        break;
-                    case AkIcon.Pause:
-                        g.DrawLine(pen, cx - r * 0.36f, cy - r * 0.62f, cx - r * 0.36f, cy + r * 0.62f);
-                        g.DrawLine(pen, cx + r * 0.36f, cy - r * 0.62f, cx + r * 0.36f, cy + r * 0.62f);
-                        break;
-                    case AkIcon.Stop:
-                        g.FillRectangle(br, cx - r * 0.56f, cy - r * 0.56f, r * 1.12f, r * 1.12f);
-                        break;
-                    case AkIcon.Plus:
-                        g.DrawLine(pen, cx - r * 0.68f, cy, cx + r * 0.68f, cy);
-                        g.DrawLine(pen, cx, cy - r * 0.68f, cx, cy + r * 0.68f);
-                        break;
-                    case AkIcon.Minus:
-                        g.DrawLine(pen, cx - r * 0.68f, cy, cx + r * 0.68f, cy);
-                        break;
-                    case AkIcon.Close:
-                        g.DrawLine(pen, cx - r * 0.58f, cy - r * 0.58f, cx + r * 0.58f, cy + r * 0.58f);
-                        g.DrawLine(pen, cx + r * 0.58f, cy - r * 0.58f, cx - r * 0.58f, cy + r * 0.58f);
-                        break;
-                    case AkIcon.Up:
-                        g.DrawLine(pen, cx, cy + r * 0.68f, cx, cy - r * 0.64f);
-                        g.DrawLine(pen, cx - r * 0.52f, cy - r * 0.14f, cx, cy - r * 0.66f);
-                        g.DrawLine(pen, cx + r * 0.52f, cy - r * 0.14f, cx, cy - r * 0.66f);
-                        break;
-                    case AkIcon.Down:
-                        g.DrawLine(pen, cx, cy - r * 0.68f, cx, cy + r * 0.64f);
-                        g.DrawLine(pen, cx - r * 0.52f, cy + r * 0.14f, cx, cy + r * 0.66f);
-                        g.DrawLine(pen, cx + r * 0.52f, cy + r * 0.14f, cx, cy + r * 0.66f);
-                        break;
-                    case AkIcon.Folder:
-                        g.DrawPolygon(pen, new System.Drawing.PointF[] {
-                            new System.Drawing.PointF(cx - r * 0.85f, cy - r * 0.56f),
-                            new System.Drawing.PointF(cx - r * 0.22f, cy - r * 0.56f),
-                            new System.Drawing.PointF(cx - r * 0.04f, cy - r * 0.34f),
-                            new System.Drawing.PointF(cx + r * 0.85f, cy - r * 0.34f),
-                            new System.Drawing.PointF(cx + r * 0.85f, cy + r * 0.64f),
-                            new System.Drawing.PointF(cx - r * 0.85f, cy + r * 0.64f)
-                        });
-                        break;
-                    case AkIcon.Copy:
-                        g.DrawRectangle(pen, cx - r * 0.26f, cy - r * 0.26f, r * 1.02f, r * 1.02f);
-                        g.DrawLine(pen, cx - r * 0.68f, cy + r * 0.30f, cx - r * 0.68f, cy - r * 0.68f);
-                        g.DrawLine(pen, cx - r * 0.68f, cy - r * 0.68f, cx + r * 0.30f, cy - r * 0.68f);
-                        break;
-                    case AkIcon.Trash:
-                        g.DrawLine(pen, cx - r * 0.76f, cy - r * 0.44f, cx + r * 0.76f, cy - r * 0.44f);
-                        g.DrawLine(pen, cx - r * 0.28f, cy - r * 0.74f, cx + r * 0.28f, cy - r * 0.74f);
-                        g.DrawRectangle(pen, cx - r * 0.54f, cy - r * 0.42f, r * 1.08f, r * 1.16f);
-                        break;
-                    case AkIcon.Check:
-                        g.DrawLine(pen, cx - r * 0.68f, cy + r * 0.04f, cx - r * 0.14f, cy + r * 0.58f);
-                        g.DrawLine(pen, cx - r * 0.14f, cy + r * 0.58f, cx + r * 0.74f, cy - r * 0.52f);
-                        break;
-                    case AkIcon.Swap:
-                        g.DrawLine(pen, cx - r * 0.70f, cy - r * 0.32f, cx + r * 0.70f, cy - r * 0.32f);
-                        g.DrawLine(pen, cx + r * 0.32f, cy - r * 0.68f, cx + r * 0.72f, cy - r * 0.32f);
-                        g.DrawLine(pen, cx + r * 0.70f, cy + r * 0.34f, cx - r * 0.70f, cy + r * 0.34f);
-                        g.DrawLine(pen, cx - r * 0.32f, cy + r * 0.70f, cx - r * 0.72f, cy + r * 0.34f);
-                        break;
-                    case AkIcon.Download:
-                        g.DrawLine(pen, cx, cy - r * 0.72f, cx, cy + r * 0.28f);
-                        g.DrawLine(pen, cx - r * 0.44f, cy - r * 0.12f, cx, cy + r * 0.32f);
-                        g.DrawLine(pen, cx + r * 0.44f, cy - r * 0.12f, cx, cy + r * 0.32f);
-                        g.DrawLine(pen, cx - r * 0.74f, cy + r * 0.72f, cx + r * 0.74f, cy + r * 0.72f);
-                        break;
-                    case AkIcon.Link:
-                    case AkIcon.External:
-                        g.DrawLine(pen, cx - r * 0.58f, cy + r * 0.58f, cx + r * 0.62f, cy - r * 0.62f);
-                        g.DrawLine(pen, cx - r * 0.06f, cy - r * 0.64f, cx + r * 0.64f, cy - r * 0.64f);
-                        g.DrawLine(pen, cx + r * 0.64f, cy - r * 0.64f, cx + r * 0.64f, cy + r * 0.06f);
-                        break;
-                    case AkIcon.Split:
-                        g.DrawRectangle(pen, cx - r * 0.82f, cy - r * 0.64f, r * 1.64f, r * 1.28f);
-                        g.DrawLine(pen, cx, cy - r * 0.64f, cx, cy + r * 0.64f);
-                        break;
-                    case AkIcon.Pipette:
-                        g.DrawLine(pen, cx - r * 0.66f, cy + r * 0.66f, cx + r * 0.40f, cy - r * 0.40f);
-                        g.DrawLine(pen, cx + r * 0.12f, cy - r * 0.68f, cx + r * 0.68f, cy - r * 0.12f);
-                        break;
-                    case AkIcon.Bolt:
-                        g.DrawPolygon(pen, new System.Drawing.PointF[] {
-                            new System.Drawing.PointF(cx + r * 0.14f, cy - r * 0.82f),
-                            new System.Drawing.PointF(cx - r * 0.62f, cy + r * 0.08f),
-                            new System.Drawing.PointF(cx - r * 0.04f, cy + r * 0.08f),
-                            new System.Drawing.PointF(cx - r * 0.18f, cy + r * 0.82f),
-                            new System.Drawing.PointF(cx + r * 0.62f, cy - r * 0.10f),
-                            new System.Drawing.PointF(cx + r * 0.04f, cy - r * 0.10f)
-                        });
-                        break;
-                    case AkIcon.List:
-                        g.DrawLine(pen, cx - r * 0.72f, cy - r * 0.46f, cx + r * 0.72f, cy - r * 0.46f);
-                        g.DrawLine(pen, cx - r * 0.72f, cy, cx + r * 0.72f, cy);
-                        g.DrawLine(pen, cx - r * 0.72f, cy + r * 0.46f, cx + r * 0.72f, cy + r * 0.46f);
-                        break;
-                    case AkIcon.Filter:
-                        g.DrawPolygon(pen, new System.Drawing.PointF[] {
-                            new System.Drawing.PointF(cx - r * 0.78f, cy - r * 0.60f),
-                            new System.Drawing.PointF(cx + r * 0.78f, cy - r * 0.60f),
-                            new System.Drawing.PointF(cx + r * 0.16f, cy + r * 0.08f),
-                            new System.Drawing.PointF(cx + r * 0.16f, cy + r * 0.68f),
-                            new System.Drawing.PointF(cx - r * 0.16f, cy + r * 0.52f),
-                            new System.Drawing.PointF(cx - r * 0.16f, cy + r * 0.08f)
-                        });
-                        break;
-                    case AkIcon.Shield:
-                        g.DrawPolygon(pen, new System.Drawing.PointF[] {
-                            new System.Drawing.PointF(cx, cy - r * 0.82f),
-                            new System.Drawing.PointF(cx + r * 0.72f, cy - r * 0.44f),
-                            new System.Drawing.PointF(cx + r * 0.58f, cy + r * 0.34f),
-                            new System.Drawing.PointF(cx, cy + r * 0.82f),
-                            new System.Drawing.PointF(cx - r * 0.58f, cy + r * 0.34f),
-                            new System.Drawing.PointF(cx - r * 0.72f, cy - r * 0.44f)
-                        });
-                        break;
-                    case AkIcon.Lock:
-                        g.DrawRectangle(pen, cx - r * 0.58f, cy - r * 0.08f, r * 1.16f, r * 0.84f);
-                        g.DrawArc(pen, cx - r * 0.38f, cy - r * 0.76f, r * 0.76f, r * 0.84f, 180, 180);
-                        break;
-                    case AkIcon.Unlock:
-                        g.DrawRectangle(pen, cx - r * 0.58f, cy - r * 0.08f, r * 1.16f, r * 0.84f);
-                        g.DrawArc(pen, cx - r * 0.38f, cy - r * 0.76f, r * 0.76f, r * 0.84f, 180, 130);
-                        break;
-                    case AkIcon.Save:
-                        g.DrawRectangle(pen, cx - r * 0.72f, cy - r * 0.72f, r * 1.44f, r * 1.44f);
-                        g.DrawRectangle(pen, cx - r * 0.42f, cy - r * 0.72f, r * 0.72f, r * 0.48f);
-                        g.DrawRectangle(pen, cx - r * 0.44f, cy + r * 0.14f, r * 0.88f, r * 0.58f);
-                        break;
-                    case AkIcon.Edit:
-                        g.DrawLine(pen, cx - r * 0.62f, cy + r * 0.62f, cx + r * 0.56f, cy - r * 0.56f);
-                        g.DrawLine(pen, cx + r * 0.24f, cy - r * 0.74f, cx + r * 0.74f, cy - r * 0.24f);
-                        g.DrawLine(pen, cx - r * 0.72f, cy + r * 0.72f, cx - r * 0.34f, cy + r * 0.62f);
-                        break;
-                    case AkIcon.Undo:
-                        g.DrawArc(pen, cx - r * 0.52f, cy - r * 0.34f, r * 1.24f, r * 1.04f, -135, 225);
-                        g.DrawLine(pen, cx - r * 0.72f, cy - r * 0.22f, cx - r * 0.28f, cy - r * 0.62f);
-                        g.DrawLine(pen, cx - r * 0.72f, cy - r * 0.22f, cx - r * 0.24f, cy + r * 0.10f);
-                        break;
-                    case AkIcon.ChevLeft:
-                        g.DrawLine(pen, cx + r * 0.28f, cy - r * 0.58f, cx - r * 0.34f, cy);
-                        g.DrawLine(pen, cx - r * 0.34f, cy, cx + r * 0.28f, cy + r * 0.58f);
-                        break;
-                    case AkIcon.ChevRight:
-                        g.DrawLine(pen, cx - r * 0.28f, cy - r * 0.58f, cx + r * 0.34f, cy);
-                        g.DrawLine(pen, cx + r * 0.34f, cy, cx - r * 0.28f, cy + r * 0.58f);
-                        break;
-                    case AkIcon.Star:
-                        System.Drawing.PointF[] sp = new System.Drawing.PointF[10];
-                        for (int k = 0; k < 10; k++)
-                        {
-                            double ang = -System.Math.PI / 2.0 + k * System.Math.PI / 5.0;
-                            float rad = (k % 2 == 0) ? r * 0.85f : r * 0.38f;
-                            sp[k] = new System.Drawing.PointF(cx + (float)(System.Math.Cos(ang) * rad), cy + (float)(System.Math.Sin(ang) * rad));
-                        }
-                        g.DrawPolygon(pen, sp);
-                        break;
-                }
-            }
-            g.SmoothingMode = oldSm;
-        }
-    }
-
-    internal sealed class AkButton : System.Windows.Forms.Button
-    {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Forms.Form, ButtonHint> Hints =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Forms.Form, ButtonHint>();
-        public AkKind Kind = AkKind.Secondary;
-        public AkIcon Icon = AkIcon.None;
-        public bool Active = false;
-        public bool Dark = true;
-        public int Radius = 6;
-        public float VisualScale = 1f;
-        public string Hint;
-        private bool _hov = false;
-        private bool _down = false;
-
-        public AkButton()
-        {
-            SetStyle(System.Windows.Forms.ControlStyles.AllPaintingInWmPaint |
-                     System.Windows.Forms.ControlStyles.OptimizedDoubleBuffer |
-                     System.Windows.Forms.ControlStyles.UserPaint |
-                     System.Windows.Forms.ControlStyles.ResizeRedraw, true);
-            FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
-            Cursor = System.Windows.Forms.Cursors.Hand;
-            UseMnemonic = false;
-        }
-
-        public static void SetHint(System.Windows.Forms.ToolTip fallback, System.Windows.Forms.Control control, string text)
-        {
-            AkButton button = control as AkButton;
-            if (button != null) button.Hint = text;
-            else fallback.SetToolTip(control, text);
-        }
-
-        private string IconLabel()
-        {
-            switch (Icon)
-            {
-                case AkIcon.Refresh: return "Ανανέωση";
-                case AkIcon.Sun:
-                case AkIcon.Moon: return "Εναλλαγή θέματος";
-                case AkIcon.Pin: return "Πάντα στην κορυφή";
-                case AkIcon.Search: return "Αναζήτηση";
-                case AkIcon.Info: return "Πληροφορίες";
-                case AkIcon.Play: return "Έναρξη";
-                case AkIcon.Pause: return "Παύση";
-                case AkIcon.Stop: return "Διακοπή";
-                case AkIcon.Plus: return "Προσθήκη";
-                case AkIcon.Minus: return "Αφαίρεση";
-                case AkIcon.Close: return "Κλείσιμο";
-                case AkIcon.Folder: return "Άνοιγμα φακέλου";
-                case AkIcon.Copy: return "Αντιγραφή";
-                case AkIcon.Trash: return "Διαγραφή";
-                case AkIcon.Swap: return "Εναλλαγή";
-                case AkIcon.Download: return "Λήψη";
-                case AkIcon.Pipette: return "Επιλογή χρώματος";
-                case AkIcon.Filter: return "Φίλτρα";
-                case AkIcon.Edit: return "Επεξεργασία";
-                case AkIcon.Save: return "Αποθήκευση";
-                case AkIcon.External: return "Άνοιγμα σε νέο παράθυρο";
-                case AkIcon.ChevLeft: return "Προηγούμενο";
-                case AkIcon.ChevRight: return "Επόμενο";
-                case AkIcon.None: return "";
-                default: return Icon.ToString();
-            }
-        }
-
-        protected override void OnHandleCreated(System.EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            if (System.String.IsNullOrEmpty(Text) && System.String.IsNullOrEmpty(AccessibleName))
-                AccessibleName = System.String.IsNullOrEmpty(Hint) ? IconLabel() : Hint;
-        }
-
-        internal string HintText()
-        {
-            if (!System.String.IsNullOrEmpty(Hint)) return Hint;
-            if (System.String.IsNullOrEmpty(Text))
-                return System.String.IsNullOrEmpty(AccessibleName) ? IconLabel() : AccessibleName;
-            int space = Width - (int)System.Math.Round((Icon == AkIcon.None ? 12 : 31) * VisualScale);
-            int natural = System.Windows.Forms.TextRenderer.MeasureText(Text, Font, System.Drawing.Size.Empty,
-                System.Windows.Forms.TextFormatFlags.NoPadding | System.Windows.Forms.TextFormatFlags.NoPrefix |
-                System.Windows.Forms.TextFormatFlags.SingleLine).Width;
-            return natural > space ? Text : "";
-        }
-
-        private void ShowHint()
-        {
-            if (!Enabled || !Visible) return;
-            System.Windows.Forms.Form form = FindForm();
-            string text = HintText();
-            if (form == null || System.String.IsNullOrEmpty(text)) return;
-            Hints.GetValue(form, delegate(System.Windows.Forms.Form owner) { return new ButtonHint(owner); }).Show(this, text);
-        }
-
-        private bool HideHint()
-        {
-            System.Windows.Forms.Form form = FindForm();
-            ButtonHint hint;
-            return form != null && Hints.TryGetValue(form, out hint) && hint.Hide(this);
-        }
-
-        private sealed class ButtonHint
-        {
-            private readonly System.Windows.Forms.ToolTip _tip = new System.Windows.Forms.ToolTip();
-            private AkButton _anchor;
-            private int _shownAt;
-
-            public ButtonHint(System.Windows.Forms.Form owner)
-            {
-                _tip.OwnerDraw = true;
-                _tip.Draw += delegate(object sender, System.Windows.Forms.DrawToolTipEventArgs e)
-                { e.DrawBackground(); e.DrawBorder(); e.DrawText(System.Windows.Forms.TextFormatFlags.NoPrefix | System.Windows.Forms.TextFormatFlags.VerticalCenter | System.Windows.Forms.TextFormatFlags.HorizontalCenter); };
-                owner.Disposed += delegate { _tip.Dispose(); _anchor = null; };
-                owner.Deactivate += delegate { if (_anchor != null) Hide(_anchor); };
-            }
-
-            public void Show(AkButton anchor, string text)
-            {
-                if (_anchor != null) Hide(_anchor);
-                _tip.BackColor = anchor.Dark ? System.Drawing.Color.FromArgb(34, 36, 38) : System.Drawing.Color.White;
-                _tip.ForeColor = anchor.Dark ? System.Drawing.Color.FromArgb(242, 244, 247) : System.Drawing.Color.FromArgb(26, 29, 33);
-                _anchor = anchor;
-                _shownAt = System.Environment.TickCount;
-                _tip.Show(text, anchor, anchor.Width / 2, anchor.Height + 4, 5000);
-            }
-
-            public bool Hide(AkButton anchor)
-            {
-                if (_anchor != anchor) return false;
-                _anchor = null;
-                if (!anchor.IsDisposed && anchor.IsHandleCreated) _tip.Hide(anchor);
-                return unchecked((uint)(System.Environment.TickCount - _shownAt)) < 5000;
-            }
-        }
-
-        protected override void OnMouseEnter(System.EventArgs e) { _hov = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseHover(System.EventArgs e) { base.OnMouseHover(e); ShowHint(); }
-        protected override void OnMouseLeave(System.EventArgs e) { _hov = false; _down = false; HideHint(); Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(System.Windows.Forms.MouseEventArgs e) { HideHint(); if (Enabled && e.Button == System.Windows.Forms.MouseButtons.Left) { _down = true; Invalidate(); } base.OnMouseDown(e); }
-        protected override void OnMouseUp(System.Windows.Forms.MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
-        protected override void OnGotFocus(System.EventArgs e) { base.OnGotFocus(e); if (ShowFocusCues && System.Windows.Forms.Control.MouseButtons == System.Windows.Forms.MouseButtons.None) ShowHint(); Invalidate(); }
-        protected override void OnLostFocus(System.EventArgs e) { _down = false; HideHint(); base.OnLostFocus(e); Invalidate(); }
-        protected override void OnEnabledChanged(System.EventArgs e)
-        {
-            if (!Enabled) { _down = false; HideHint(); }
-            Cursor = Enabled ? System.Windows.Forms.Cursors.Hand : System.Windows.Forms.Cursors.Default;
-            base.OnEnabledChanged(e);
-            Invalidate();
-        }
-        protected override void OnKeyDown(System.Windows.Forms.KeyEventArgs e) { if (e.KeyCode == System.Windows.Forms.Keys.Space) { _down = true; Invalidate(); } base.OnKeyDown(e); }
-        protected override void OnKeyUp(System.Windows.Forms.KeyEventArgs e) { if (e.KeyCode == System.Windows.Forms.Keys.Space) { _down = false; Invalidate(); } base.OnKeyUp(e); }
-        protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, System.Windows.Forms.Keys keyData)
-        {
-            if (keyData == System.Windows.Forms.Keys.Escape && HideHint()) return true;
-            if (keyData == System.Windows.Forms.Keys.Enter) { HideHint(); PerformClick(); return true; }
-            return base.ProcessCmdKey(ref msg, keyData);
-        }
-
-        protected override void OnPaint(System.Windows.Forms.PaintEventArgs e)
-        {
-            System.Drawing.Graphics g = e.Graphics;
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-
-            System.Drawing.Color parentBg = Parent != null ? Parent.BackColor : (Dark ? System.Drawing.Color.FromArgb(29, 31, 32) : System.Drawing.Color.FromArgb(248, 249, 250));
-            g.Clear(parentBg);
-
-            System.Drawing.Color accent = Dark ? System.Drawing.Color.FromArgb(252, 150, 31) : System.Drawing.Color.FromArgb(224, 118, 12);
-            System.Drawing.Color accentHov = Dark ? System.Drawing.Color.FromArgb(255, 169, 64) : System.Drawing.Color.FromArgb(204, 102, 8);
-            System.Drawing.Color surf = Dark ? System.Drawing.Color.FromArgb(39, 41, 43) : System.Drawing.Color.White;
-            System.Drawing.Color surfHov = Dark ? System.Drawing.Color.FromArgb(50, 53, 56) : System.Drawing.Color.FromArgb(236, 239, 243);
-            System.Drawing.Color border = Dark ? System.Drawing.Color.FromArgb(58, 62, 66) : System.Drawing.Color.FromArgb(210, 216, 224);
-            System.Drawing.Color borderHov = Dark ? System.Drawing.Color.FromArgb(84, 89, 95) : System.Drawing.Color.FromArgb(176, 184, 196);
-            System.Drawing.Color fgMain = Dark ? System.Drawing.Color.FromArgb(242, 244, 247) : System.Drawing.Color.FromArgb(26, 29, 33);
-            System.Drawing.Color fgMuted = Dark ? System.Drawing.Color.FromArgb(154, 160, 168) : System.Drawing.Color.FromArgb(95, 104, 116);
-            System.Drawing.Color fgDis = Dark ? System.Drawing.Color.FromArgb(92, 97, 104) : System.Drawing.Color.FromArgb(170, 178, 188);
-
-            bool en = Enabled;
-            System.Drawing.Color bg = parentBg;
-            System.Drawing.Color bd = System.Drawing.Color.Transparent;
-            System.Drawing.Color fg = en ? fgMain : fgDis;
-            bool drawFill = false;
-
-            if (Kind == AkKind.Primary)
-            {
-                drawFill = true;
-                bg = en ? (_hov ? accentHov : accent) : (Dark ? System.Drawing.Color.FromArgb(56, 48, 38) : System.Drawing.Color.FromArgb(228, 224, 218));
-                fg = en ? (Dark ? System.Drawing.Color.FromArgb(20, 21, 23) : System.Drawing.Color.White) : fgDis;
-            }
-            else if (Kind == AkKind.AccentOutline)
-            {
-                drawFill = true;
-                bg = en ? (_hov ? (Dark ? System.Drawing.Color.FromArgb(52, 42, 30) : System.Drawing.Color.FromArgb(255, 243, 228)) : surf) : (Dark ? System.Drawing.Color.FromArgb(32, 34, 36) : System.Drawing.Color.FromArgb(244, 246, 248));
-                bd = en ? accent : border;
-                fg = en ? accent : fgDis;
-            }
-            else if (Kind == AkKind.Danger)
-            {
-                drawFill = true;
-                System.Drawing.Color red = Dark ? System.Drawing.Color.FromArgb(240, 104, 118) : System.Drawing.Color.FromArgb(196, 40, 56);
-                bg = en ? (_hov ? (Dark ? System.Drawing.Color.FromArgb(62, 30, 36) : System.Drawing.Color.FromArgb(254, 228, 231)) : (Dark ? System.Drawing.Color.FromArgb(46, 28, 32) : System.Drawing.Color.FromArgb(255, 240, 242))) : surf;
-                bd = en ? (Dark ? System.Drawing.Color.FromArgb(116, 48, 58) : System.Drawing.Color.FromArgb(236, 154, 164)) : border;
-                fg = en ? red : fgDis;
-            }
-            else if (Kind == AkKind.Tab)
-            {
-                drawFill = _hov && en;
-                bg = surfHov;
-                fg = en ? (Active ? fgMain : (_hov ? fgMain : fgMuted)) : fgDis;
-            }
-            else if (Kind == AkKind.Ghost)
-            {
-                drawFill = (Active || _hov) && en;
-                bg = Active ? (Dark ? System.Drawing.Color.FromArgb(52, 42, 30) : System.Drawing.Color.FromArgb(255, 243, 228)) : surfHov;
-                bd = Active ? accent : System.Drawing.Color.Transparent;
-                fg = en ? (Active ? accent : (_hov ? fgMain : fgMuted)) : fgDis;
-            }
-            else // Secondary (Ariakit tactile elevated pill)
-            {
-                drawFill = true;
-                bg = en ? (Active ? (Dark ? System.Drawing.Color.FromArgb(52, 42, 30) : System.Drawing.Color.FromArgb(255, 243, 228)) : (_hov ? surfHov : surf)) : (Dark ? System.Drawing.Color.FromArgb(32, 34, 36) : System.Drawing.Color.FromArgb(245, 247, 249));
-                bd = en ? (Active ? accent : (_hov ? borderHov : border)) : (Dark ? System.Drawing.Color.FromArgb(44, 47, 50) : System.Drawing.Color.FromArgb(224, 228, 234));
-                fg = en ? (Active ? accent : fgMain) : fgDis;
-            }
-
-            if (_down && en)
-                bg = Kind == AkKind.Primary ? System.Drawing.Color.FromArgb(229, 132, 20) :
-                    (Dark ? System.Drawing.Color.FromArgb(32, 34, 37) : System.Drawing.Color.FromArgb(219, 224, 232));
-            float ox = 0.5f, oy = (_down && en) ? 1.5f : 0.5f;
-            float rw = Width - 1.5f, rh = Height - 1.5f - ((_down && en) ? 1f : 0f);
-            if (drawFill || bd.A > 0)
-            {
-                using (System.Drawing.Drawing2D.GraphicsPath gp = AkDraw.RoundRect(ox, oy, rw, rh, Radius))
-                {
-                    if (drawFill) using (System.Drawing.SolidBrush br = new System.Drawing.SolidBrush(bg)) g.FillPath(br, gp);
-                    if (bd.A > 0) using (System.Drawing.Pen p = new System.Drawing.Pen(bd, 1f)) g.DrawPath(p, gp);
-                }
-            }
-            if (Kind == AkKind.Tab && Active)
-            {
-                using (System.Drawing.SolidBrush ab = new System.Drawing.SolidBrush(accent))
-                    g.FillRectangle(ab, 6, Height - 3, System.Math.Max(8, Width - 12), 2.5f);
-            }
-            if (Focused && ShowFocusCues && Width > 8 && Height > 8)
-            {
-                using (System.Drawing.Drawing2D.GraphicsPath gp = AkDraw.RoundRect(2, 2, Width - 5, Height - 5, Radius))
-                using (System.Drawing.Pen p = new System.Drawing.Pen(Kind == AkKind.Primary ? fg : accent, 2f))
-                    g.DrawPath(p, gp);
-            }
-
-            string txt = Text ?? "";
-            int inset = (int)System.Math.Round(6 * VisualScale);
-            System.Windows.Forms.TextFormatFlags flags = System.Windows.Forms.TextFormatFlags.SingleLine |
-                System.Windows.Forms.TextFormatFlags.VerticalCenter | System.Windows.Forms.TextFormatFlags.NoPrefix |
-                System.Windows.Forms.TextFormatFlags.NoPadding | System.Windows.Forms.TextFormatFlags.EndEllipsis;
-            float yShift = (_down && en) ? 1f : 0f;
-            if (Icon != AkIcon.None && txt.Length == 0)
-            {
-                AkDraw.DrawIcon(g, Icon, Width * 0.5f, Height * 0.5f + yShift, 13.5f * VisualScale, fg);
-            }
-            else if (Icon != AkIcon.None)
-            {
-                System.Drawing.Size ts = System.Windows.Forms.TextRenderer.MeasureText(g, txt, Font, new System.Drawing.Size(int.MaxValue, int.MaxValue), flags);
-                int iconW = (int)System.Math.Round(13 * VisualScale);
-                int startX = System.Math.Max(inset, (Width - iconW - inset - ts.Width) / 2);
-                AkDraw.DrawIcon(g, Icon, startX + iconW * 0.5f, Height * 0.5f + yShift, 12.5f * VisualScale, fg);
-                int textLeft = startX + iconW + inset;
-                if (textLeft < Width - inset)
-                    System.Windows.Forms.TextRenderer.DrawText(g, txt, Font, new System.Drawing.Rectangle(textLeft, (int)yShift, Width - textLeft - inset, Height), fg, flags);
-            }
-            else
-            {
-                System.Drawing.Rectangle tr = new System.Drawing.Rectangle(inset, (int)yShift, System.Math.Max(1, Width - inset * 2), Height);
-                System.Windows.Forms.TextRenderer.DrawText(g, txt, Font, tr, fg, flags | System.Windows.Forms.TextFormatFlags.HorizontalCenter);
-            }
         }
     }
 
